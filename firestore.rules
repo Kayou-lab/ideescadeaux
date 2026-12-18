@@ -78,31 +78,73 @@ service cloud.firestore {
         allow delete: if isSelf(uid) && isAllowed();
       }
 
-      // ---------- Achats sur la liste de {uid} ----------
+      // ---------- Achats et participations sur la liste de {uid} ----------
       // Le propriétaire de la liste ({uid}) ne peut JAMAIS lire ces documents : la surprise est préservée.
+      // Trois sortes de documents :
+      //   kind 'gift'         : achat (quantity exemplaires), id = itemId + '_' + acheteur
+      //   kind 'contribution' : participation à un cadeau groupé (amount €), id = itemId + '_' + participant
+      //   kind 'group'        : organisation d'un cadeau groupé (organisateur, lien de cagnotte), id = itemId + '_group'
       match /purchases/{purchaseId} {
+        function itemExists(ownerId, itemId) {
+          return exists(/databases/$(database)/documents/users/$(ownerId)/items/$(itemId));
+        }
+
         function validPurchase() {
           let d = request.resource.data;
           return d.keys().hasOnly(['itemId', 'buyerId', 'buyerName', 'kind', 'quantity', 'amount',
-                                   'itemSnapshot', 'itemUpdatedAtSeen', 'createdAt'])
+                                   'itemSnapshot', 'itemUpdatedAtSeen', 'createdAt', 'updatedAt'])
+            && d.buyerId == request.auth.uid
             && d.buyerName is string && d.buyerName.size() <= 60
-            && d.kind in ['gift', 'contribution']
-            && d.quantity is int && d.quantity >= 1
-            && (d.amount == null || d.amount is number)
             && d.itemSnapshot is map
-            && d.createdAt == request.time;
+            && ((d.kind == 'gift' && d.quantity is int && d.quantity >= 1 && d.quantity <= 99 && d.amount == null)
+                || (d.kind == 'contribution' && d.quantity == 1
+                    && d.amount is number && d.amount > 0 && d.amount <= 100000));
         }
 
+        function validGroup() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['itemId', 'kind', 'organizerId', 'organizerName', 'potUrl', 'createdAt', 'updatedAt'])
+            && d.kind == 'group'
+            && (d.organizerId == null || d.organizerId is string)
+            && d.organizerName is string && d.organizerName.size() <= 60
+            && d.potUrl is string && d.potUrl.size() <= 2000
+            && (d.potUrl == '' || d.potUrl.matches('https?://.+'));
+        }
+
+        function isGroupDoc() { return resource.data.kind == 'group'; }
+
         allow read: if isAllowed() && !isSelf(uid);
+
+        // Achat ou participation : chacun ne gère que son propre document.
         allow create: if isAllowed() && !isSelf(uid)
-          && request.resource.data.buyerId == request.auth.uid
+          && request.resource.data.kind in ['gift', 'contribution']
           && purchaseId == request.resource.data.itemId + '_' + request.auth.uid
-          && exists(/databases/$(database)/documents/users/$(uid)/items/$(request.resource.data.itemId))
-          && validPurchase();
-        allow update: if isAllowed() && !isSelf(uid)
+          && itemExists(uid, request.resource.data.itemId)
+          && validPurchase()
+          && request.resource.data.createdAt == request.time;
+        allow update: if isAllowed() && !isSelf(uid) && !isGroupDoc()
           && resource.data.buyerId == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['itemUpdatedAtSeen', 'itemSnapshot']);
-        allow delete: if isAllowed() && resource.data.buyerId == request.auth.uid;
+          && validPurchase()
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['quantity', 'amount', 'itemUpdatedAtSeen', 'itemSnapshot', 'updatedAt']);
+        allow delete: if isAllowed() && !isGroupDoc() && resource.data.buyerId == request.auth.uid;
+
+        // Organisation d'un cadeau groupé : créée par le premier participant (organisateur par défaut).
+        allow create: if isAllowed() && !isSelf(uid)
+          && request.resource.data.kind == 'group'
+          && purchaseId == request.resource.data.itemId + '_group'
+          && request.resource.data.organizerId == request.auth.uid
+          && itemExists(uid, request.resource.data.itemId)
+          && validGroup()
+          && request.resource.data.createdAt == request.time;
+        // Modifiable par l'organisateur actuel, ou par quelqu'un qui reprend le rôle d'organisateur.
+        allow update: if isAllowed() && !isSelf(uid) && isGroupDoc() && validGroup()
+          && request.resource.data.itemId == resource.data.itemId
+          && request.resource.data.createdAt == resource.data.createdAt
+          && (request.resource.data.organizerId == request.auth.uid
+              || resource.data.organizerId == request.auth.uid);
+        // Supprimé quand la dernière participation est annulée.
+        allow delete: if isAllowed() && !isSelf(uid) && isGroupDoc();
       }
     }
   }
