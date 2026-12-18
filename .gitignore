@@ -1,0 +1,7 @@
+# Clés de service Firebase : accès total au projet, ne jamais commiter
+service-account*.json
+*-firebase-adminsdk-*.json
+
+# Dépendances Node
+node_modules/
+package-lock.json

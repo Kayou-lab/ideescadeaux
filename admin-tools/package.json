@@ -1,0 +1,13 @@
+{
+  "name": "ideescadeaux-admin-tools",
+  "private": true,
+  "type": "module",
+  "description": "Outils d'administration locaux (non publiés sur le site).",
+  "scripts": {
+    "list": "node verify-email.mjs",
+    "verify": "node verify-email.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}
