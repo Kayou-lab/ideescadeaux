@@ -9,10 +9,10 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function myEmail() { return request.auth.token.email.lower(); }
 
-    // Membre autorisé = connecté, e-mail vérifié, e-mail présent dans la liste blanche.
+    // Membre autorisé = connecté avec un e-mail présent dans la liste blanche.
+    // (La vérification de l'e-mail n'est pas exigée : certains fournisseurs, comme Proton, ne reçoivent pas les e-mails Firebase.)
     function isAllowed() {
       return signedIn()
-        && request.auth.token.email_verified == true
         && exists(/databases/$(database)/documents/allowlist/$(myEmail()));
     }
 

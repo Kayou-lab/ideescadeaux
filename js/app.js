@@ -132,27 +132,6 @@ function viewAuth(mode = "login") {
   render(form);
 }
 
-function viewVerify(user) {
-  const refresh = h("button", { class: "primary" }, "J'ai cliqué sur le lien");
-  refresh.addEventListener("click", () => run(refresh, async () => {
-    const u = await S.refreshUser();
-    if (u.emailVerified) boot(u);
-    else notify("L'adresse n'est pas encore vérifiée.", "error");
-  }));
-  const resend = h("button", {}, "Renvoyer l'e-mail");
-  resend.addEventListener("click", () => run(resend, async () => {
-    await S.resendVerification();
-    notify("E-mail renvoyé.");
-  }));
-  render(h("div", { class: "card auth" },
-    h("h1", {}, "Vérifiez votre e-mail"),
-    h("p", {}, "Un lien de vérification a été envoyé à ", h("strong", {}, user.email),
-      ". Cliquez dessus (pensez à regarder dans les indésirables), puis revenez ici."),
-    h("div", { class: "actions" }, refresh, resend,
-      h("button", { class: "link", onclick: () => S.logOut() }, "Se déconnecter")),
-  ));
-}
-
 function viewNotAllowed(user) {
   render(h("div", { class: "card auth" },
     h("h1", {}, "Accès en attente"),
@@ -411,7 +390,6 @@ async function viewAdmin(main) {
 async function boot(user) {
   state.user = null;
   if (!user) return viewAuth("login");
-  if (!user.emailVerified) return viewVerify(user);
   render(h("p", { class: "loading" }, "Chargement…"));
   try {
     if (!(await S.isAllowlisted(user))) return viewNotAllowed(user);

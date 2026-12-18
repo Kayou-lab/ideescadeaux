@@ -4,7 +4,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  signOut, sendPasswordResetEmail, sendEmailVerification, updateProfile,
+  signOut, sendPasswordResetEmail, updateProfile,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
@@ -27,21 +27,12 @@ export const currentUser = () => auth.currentUser;
 export async function signUp(displayName, email, password) {
   const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
   await updateProfile(cred.user, { displayName: displayName.trim() });
-  await sendEmailVerification(cred.user);
   return cred.user;
 }
 
 export const signIn = (email, password) => signInWithEmailAndPassword(auth, email.trim(), password);
 export const logOut = () => signOut(auth);
 export const resetPassword = (email) => sendPasswordResetEmail(auth, email.trim());
-export const resendVerification = () => sendEmailVerification(auth.currentUser);
-
-// Recharge l'utilisateur et force un nouveau jeton (nécessaire après la vérification de l'e-mail).
-export async function refreshUser() {
-  await auth.currentUser.reload();
-  await auth.currentUser.getIdToken(true);
-  return auth.currentUser;
-}
 
 // ======================= Accès =======================
 

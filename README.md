@@ -33,7 +33,7 @@ Technique : HTML, CSS et JavaScript sans compilation, avec Firebase Authenticati
 
 ### 5. Devenir administrateur
 1. Dans **Firestore**, créer la collection `allowlist` avec un document dont l'**ID** est votre e-mail **en minuscules**, et un champ `addedAt` de type *timestamp*.
-2. Ouvrir le site, créer votre compte, puis cliquer sur le lien de vérification reçu par e-mail.
+2. Ouvrir le site et créer votre compte.
 3. Dans **Authentication > Users**, copier votre **UID** (identifiant utilisateur).
 4. Dans **Firestore**, créer la collection `admins` avec un document dont l'**ID** est cet UID, et un champ quelconque, par exemple `role` = `admin`.
 5. Recharger le site : le menu **Admin** apparaît. Vous pouvez désormais autoriser les autres membres depuis l'application.
@@ -57,7 +57,7 @@ Puis ouvrir <http://localhost:8000>. Le domaine `localhost` est autorisé par d�
 
 | Qui | Ce qu'il peut faire |
 |---|---|
-| Nouveau membre | L'administrateur ajoute son e-mail (menu **Admin**). Le membre crée son compte et vérifie son e-mail. |
+| Nouveau membre | L'administrateur ajoute son e-mail (menu **Admin**), puis le membre crée son compte avec cette adresse. |
 | Tout membre | Ajouter, modifier et supprimer les articles de **Ma liste**. Consulter **Les listes** des autres et cocher « Je l'achète ». Retrouver ses achats dans **Mes achats**. |
 | Acheteur | Seul l'acheteur peut annuler son propre achat. Il est alerté si l'article est modifié ou supprimé. |
 | Administrateur | Autoriser ou retirer des adresses e-mail. |
@@ -87,5 +87,6 @@ Le modèle de données les prend déjà en charge ; il restera surtout l'interfa
 - **Cadeaux communs** : `items.groupGift` existe déjà (false par défaut), et les achats acceptent `kind: "contribution"` avec un `amount`. Il restera l'interface de participation et la règle de clôture (qui achète réellement).
 
 ## Limites connues
+- La vérification de l'adresse e-mail n'est pas exigée, car certains fournisseurs (Proton Mail) ne reçoivent pas les e-mails de Firebase. Conséquence : une personne qui connaît une adresse autorisée pourrait créer le compte avant son vrai propriétaire. Pour limiter ce risque, n'autorisez une adresse qu'au moment où la personne s'inscrit, et vérifiez la liste dans **Authentication > Users**.
 - Si deux personnes cochent le même article exactement au même moment, les deux achats sont enregistrés. Les deux noms s'affichent alors (« Acheté par A, B »), ce qui leur permet de s'arranger entre eux.
 - Pas de lecture automatique des informations depuis l'URL : elle nécessiterait un serveur, ce qui n'est pas possible avec le plan gratuit.
